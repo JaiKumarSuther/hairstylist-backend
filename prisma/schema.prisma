@@ -19,7 +19,7 @@ model User {
   bio       String?
   isPremium Boolean  @default(false)
   trialDaysLeft Int  @default(14)
-  specialties String[]
+  specialties Json?
   socialLinks Json?
   resetPasswordToken String?
   resetPasswordExpires DateTime?
@@ -51,7 +51,7 @@ model Workshop {
   category          String
   duration          Int?     // in minutes
   skillLevel        SkillLevel @default(BEGINNER)
-  materials         String[]
+  materials         Json?
   maxParticipants   Int?
   currentParticipants Int   @default(0)
   price             Float?   @default(0)
@@ -60,7 +60,8 @@ model Workshop {
   updatedAt         DateTime @updatedAt
 
   // Relations
-  registrations     WorkshopRegistration[]
+  instructorUser   User                   @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  registrations    WorkshopRegistration[]
 
   @@map("workshops")
 }
@@ -86,7 +87,7 @@ model Hairstyle {
   category    String
   difficulty  Difficulty @default(BEGINNER)
   duration    Int?     // in minutes
-  instructions String[]
+  instructions Json?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -151,7 +152,7 @@ model Post {
   id        String   @id @default(cuid())
   authorId  String
   content   String
-  images    String[]
+  images    Json?
   category  String?
   likes     Int      @default(0)
   comments  Int      @default(0)

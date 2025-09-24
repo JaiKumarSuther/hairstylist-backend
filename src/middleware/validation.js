@@ -53,7 +53,7 @@ const workshopSchema = z.object({
 
 const workshopFiltersSchema = z.object({
   category: z.string().optional(),
-  skill_level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']).optional(),
+  skill_level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'all']).optional(),
   date_range: z.enum(['upcoming', 'past', 'all']).optional(),
   search: z.string().optional(),
   page: z.string().regex(/^\d+$/).transform(Number).optional(),

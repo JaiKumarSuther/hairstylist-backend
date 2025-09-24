@@ -3,10 +3,10 @@ const OpenAI = require('openai');
 const { asyncHandler, ValidationError } = require('../middleware/errorHandler');
 const config = require('../config');
 
-// Initialize OpenAI
-const openai = new OpenAI({
+// Initialize OpenAI (only if API key is provided)
+const openai = config.openaiApiKey ? new OpenAI({
   apiKey: config.openaiApiKey
-});
+}) : null;
 
 // @desc    Get chat sessions
 // @route   GET /api/chat/sessions
@@ -169,6 +169,11 @@ const sendMessage = asyncHandler(async (req, res) => {
 // @route   POST /api/chat/ai-response
 // @access  Private
 const getAIResponse = async (userMessage, conversationHistory = []) => {
+  // If OpenAI is not configured, return a fallback response
+  if (!openai) {
+    return "I'm sorry, but the AI chat feature is not currently available. Please check back later or contact support if you need assistance.";
+  }
+
   try {
     const systemPrompt = `You are a professional hairstyling AI assistant. You help hairstylists with:
 - Hair cutting techniques and tips

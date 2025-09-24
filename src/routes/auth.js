@@ -13,7 +13,7 @@ const {
 } = require('../controllers/authController');
 
 const { authenticateToken } = require('../middleware/auth');
-const { validate } = require('../middleware/validation');
+const { validate, signupSchema, loginSchema, updateUserSchema } = require('../middleware/validation');
 const { authLimiter } = require('../middleware/rateLimiter');
 const { asyncHandler } = require('../middleware/errorHandler');
 
