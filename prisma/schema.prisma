@@ -1,0 +1,246 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  avatar    String?
+  bio       String?
+  isPremium Boolean  @default(false)
+  trialDaysLeft Int  @default(14)
+  specialties String[]
+  socialLinks Json?
+  resetPasswordToken String?
+  resetPasswordExpires DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  workshops     Workshop[]
+  posts         Post[]
+  comments      Comment[]
+  likes         Like[]
+  chatSessions  ChatSession[]
+  tutorialProgress TutorialProgress[]
+  hairstyleFavorites HairstyleFavorite[]
+  workshopRegistrations WorkshopRegistration[]
+
+  @@map("users")
+}
+
+model Workshop {
+  id                String   @id @default(cuid())
+  title             String
+  description       String?
+  instructor        String
+  instructorId      String
+  date              DateTime
+  time              String
+  image             String?
+  category          String
+  duration          Int?     // in minutes
+  skillLevel        SkillLevel @default(BEGINNER)
+  materials         String[]
+  maxParticipants   Int?
+  currentParticipants Int   @default(0)
+  price             Float?   @default(0)
+  isFree            Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relations
+  registrations     WorkshopRegistration[]
+
+  @@map("workshops")
+}
+
+model WorkshopRegistration {
+  id        String   @id @default(cuid())
+  userId    String
+  workshopId String
+  createdAt DateTime @default(now())
+
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workshop  Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workshopId])
+  @@map("workshop_registrations")
+}
+
+model Hairstyle {
+  id          String   @id @default(cuid())
+  title       String?
+  image       String
+  category    String
+  difficulty  Difficulty @default(BEGINNER)
+  duration    Int?     // in minutes
+  instructions String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  favorites   HairstyleFavorite[]
+
+  @@map("hairstyles")
+}
+
+model HairstyleFavorite {
+  id          String @id @default(cuid())
+  userId      String
+  hairstyleId String
+  createdAt   DateTime @default(now())
+
+  // Relations
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hairstyle   Hairstyle @relation(fields: [hairstyleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, hairstyleId])
+  @@map("hairstyle_favorites")
+}
+
+model Tutorial {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  videoUrl    String
+  thumbnail   String
+  duration    Int      // in seconds
+  difficulty  Difficulty @default(BEGINNER)
+  category    String
+  instructor  String
+  instructorId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  progress    TutorialProgress[]
+
+  @@map("tutorials")
+}
+
+model TutorialProgress {
+  id         String @id @default(cuid())
+  userId     String
+  tutorialId String
+  progress   Int    @default(0) // 0-100
+  completed  Boolean @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tutorial   Tutorial @relation(fields: [tutorialId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tutorialId])
+  @@map("tutorial_progress")
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  authorId  String
+  content   String
+  images    String[]
+  category  String?
+  likes     Int      @default(0)
+  comments  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  postLikes  Like[]
+  postComments Comment[]
+
+  @@map("posts")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  authorId  String
+  content   String
+  parentId  String?  // for nested comments
+  likes     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  commentLikes Like[]
+
+  @@map("comments")
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String?
+  commentId String?
+  createdAt DateTime @default(now())
+
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId, commentId])
+  @@map("likes")
+}
+
+model ChatSession {
+  id        String   @id @default(cuid())
+  userId    String
+  messages  Json     // Store messages as JSON
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("chat_sessions")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("notifications")
+}
+
+// Enums
+enum SkillLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
+}
