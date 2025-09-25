@@ -15,6 +15,7 @@ const communityRoutes = require('./routes/community');
 const chatRoutes = require('./routes/chat');
 const galleryRoutes = require('./routes/gallery');
 const tutorialRoutes = require('./routes/tutorials');
+const notesRoutes = require('./routes/notes');
 
 const app = express();
 
@@ -68,6 +69,7 @@ app.use('/api/community', apiLimiter, communityRoutes);
 app.use('/api/chat', apiLimiter, chatRoutes);
 app.use('/api/gallery', apiLimiter, galleryRoutes);
 app.use('/api/tutorials', apiLimiter, tutorialRoutes);
+app.use('/api/notes', apiLimiter, notesRoutes);
 
 // 404 handler
 app.use(notFound);

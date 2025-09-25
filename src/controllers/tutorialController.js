@@ -29,6 +29,9 @@ const getTutorials = asyncHandler(async (req, res) => {
     include: {
       progress: {
         where: req.user ? { userId: req.user.id } : { userId: 'none' }
+      },
+      favorites: {
+        where: req.user ? { userId: req.user.id } : { userId: 'none' }
       }
     },
     orderBy: { createdAt: 'desc' },
@@ -38,9 +41,10 @@ const getTutorials = asyncHandler(async (req, res) => {
 
   const total = await prisma.tutorial.count({ where });
 
-  // Transform tutorials to include progress
+  // Transform tutorials to include progress and favorites
   const transformedTutorials = tutorials.map(tutorial => {
     const userProgress = tutorial.progress[0];
+    const isFavorited = req.user ? tutorial.favorites.length > 0 : false;
     
     return {
       id: tutorial.id,
@@ -54,7 +58,7 @@ const getTutorials = asyncHandler(async (req, res) => {
       instructor: tutorial.instructor,
       instructorId: tutorial.instructorId,
       progress: userProgress ? userProgress.progress : 0,
-      favorited: false, // Tutorials don't have favorites in this schema
+      favorited: isFavorited,
       createdAt: tutorial.createdAt,
       updatedAt: tutorial.updatedAt
     };
@@ -85,6 +89,9 @@ const getTutorial = asyncHandler(async (req, res) => {
     include: {
       progress: {
         where: req.user ? { userId: req.user.id } : { userId: 'none' }
+      },
+      favorites: {
+        where: req.user ? { userId: req.user.id } : { userId: 'none' }
       }
     }
   });
@@ -94,6 +101,7 @@ const getTutorial = asyncHandler(async (req, res) => {
   }
 
   const userProgress = tutorial.progress[0];
+  const isFavorited = req.user ? tutorial.favorites.length > 0 : false;
 
   const transformedTutorial = {
     id: tutorial.id,
@@ -107,7 +115,7 @@ const getTutorial = asyncHandler(async (req, res) => {
     instructor: tutorial.instructor,
     instructorId: tutorial.instructorId,
     progress: userProgress ? userProgress.progress : 0,
-    favorited: false,
+    favorited: isFavorited,
     createdAt: tutorial.createdAt,
     updatedAt: tutorial.updatedAt
   };
@@ -234,10 +242,113 @@ const getTutorialCategories = asyncHandler(async (req, res) => {
   });
 });
 
+// @desc    Toggle tutorial favorite
+// @route   POST /api/tutorials/:id/favorite
+// @access  Private
+const toggleTutorialFavorite = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const userId = req.user.id;
+
+  // Check if tutorial exists
+  const tutorial = await prisma.tutorial.findUnique({
+    where: { id }
+  });
+
+  if (!tutorial) {
+    throw new NotFoundError('Tutorial not found');
+  }
+
+  // Check if already favorited
+  const existingFavorite = await prisma.tutorialFavorite.findUnique({
+    where: {
+      userId_tutorialId: {
+        userId,
+        tutorialId: id
+      }
+    }
+  });
+
+  if (existingFavorite) {
+    // Remove favorite
+    await prisma.tutorialFavorite.delete({
+      where: { id: existingFavorite.id }
+    });
+
+    res.json({
+      success: true,
+      message: 'Removed from favorites',
+      data: { favorited: false }
+    });
+  } else {
+    // Add favorite
+    await prisma.tutorialFavorite.create({
+      data: {
+        userId,
+        tutorialId: id
+      }
+    });
+
+    res.json({
+      success: true,
+      message: 'Added to favorites',
+      data: { favorited: true }
+    });
+  }
+});
+
+// @desc    Get user's favorite tutorials
+// @route   GET /api/tutorials/favorites
+// @access  Private
+const getFavoriteTutorials = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+
+  const favorites = await prisma.tutorialFavorite.findMany({
+    where: { userId },
+    include: {
+      tutorial: {
+        include: {
+          progress: {
+            where: { userId }
+          }
+        }
+      }
+    },
+    orderBy: { createdAt: 'desc' }
+  });
+
+  const tutorials = favorites.map(fav => {
+    const userProgress = fav.tutorial.progress[0];
+    
+    return {
+      id: fav.tutorial.id,
+      title: fav.tutorial.title,
+      description: fav.tutorial.description,
+      videoUrl: fav.tutorial.videoUrl,
+      thumbnail: fav.tutorial.thumbnail,
+      duration: fav.tutorial.duration,
+      difficulty: fav.tutorial.difficulty,
+      category: fav.tutorial.category,
+      instructor: fav.tutorial.instructor,
+      instructorId: fav.tutorial.instructorId,
+      progress: userProgress ? userProgress.progress : 0,
+      favorited: true,
+      createdAt: fav.tutorial.createdAt,
+      updatedAt: fav.tutorial.updatedAt
+    };
+  });
+
+  res.json({
+    success: true,
+    data: tutorials
+  });
+});
+
 module.exports = {
   getTutorials,
   getTutorial,
   updateTutorialProgress,
   getMyTutorialProgress,
-  getTutorialCategories
+  getTutorialCategories,
+  toggleTutorialFavorite,
+  getFavoriteTutorials
 };

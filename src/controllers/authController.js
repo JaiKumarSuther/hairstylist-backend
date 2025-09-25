@@ -8,15 +8,32 @@ const { sendPasswordResetEmail } = require('../utils/email');
 // @route   POST /api/auth/signup
 // @access  Public
 const signup = asyncHandler(async (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, phone, password } = req.body;
 
-  // Check if user already exists
-  const existingUser = await prisma.user.findUnique({
-    where: { email }
-  });
+  // Validate that either email or phone is provided
+  if (!email && !phone) {
+    throw new ValidationError('Either email or phone number is required');
+  }
+
+  let existingUser = null;
+
+  // Check if user already exists by email
+  if (email) {
+    existingUser = await prisma.user.findUnique({
+      where: { email }
+    });
+  }
+
+  // Check if user already exists by phone
+  if (phone && !existingUser) {
+    existingUser = await prisma.user.findUnique({
+      where: { phone }
+    });
+  }
 
   if (existingUser) {
-    throw new ConflictError('User with this email already exists');
+    const field = email ? 'email' : 'phone';
+    throw new ConflictError(`User with this ${field} already exists`);
   }
 
   // Hash password
@@ -27,6 +44,7 @@ const signup = asyncHandler(async (req, res) => {
     data: {
       name,
       email,
+      phone,
       password: hashedPassword,
       isPremium: false,
       trialDaysLeft: 14
@@ -63,26 +81,52 @@ const signup = asyncHandler(async (req, res) => {
 // @route   POST /api/auth/login
 // @access  Public
 const login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
+  const { email, phone, password } = req.body;
 
-  // Find user
-  const user = await prisma.user.findUnique({
-    where: { email },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      password: true,
-      avatar: true,
-      bio: true,
-      isPremium: true,
-      trialDaysLeft: true,
-      specialties: true,
-      socialLinks: true,
-      createdAt: true,
-      updatedAt: true
-    }
-  });
+  // Validate that either email or phone is provided
+  if (!email && !phone) {
+    throw new ValidationError('Either email or phone number is required');
+  }
+
+  // Find user by email or phone
+  let user = null;
+  if (email) {
+    user = await prisma.user.findUnique({
+      where: { email },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        password: true,
+        avatar: true,
+        bio: true,
+        isPremium: true,
+        trialDaysLeft: true,
+        specialties: true,
+        socialLinks: true,
+        createdAt: true,
+        updatedAt: true
+      }
+    });
+  } else if (phone) {
+    user = await prisma.user.findUnique({
+      where: { phone },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        password: true,
+        avatar: true,
+        bio: true,
+        isPremium: true,
+        trialDaysLeft: true,
+        specialties: true,
+        socialLinks: true,
+        createdAt: true,
+        updatedAt: true
+      }
+    });
+  }
 
   if (!user) {
     throw new UnauthorizedError('Invalid credentials');

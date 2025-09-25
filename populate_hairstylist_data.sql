@@ -201,3 +201,4 @@ INSERT INTO notifications (id, userId, type, title, message, read, createdAt) VA
 ('notif_003', 'stylist_003', 'INFO', 'New Tutorial Added', 'Check out the new Editorial Styling Masterclass tutorial!', false, NOW()),
 ('notif_004', 'stylist_004', 'SUCCESS', 'Progress Updated', 'Great job! You\'ve completed 80% of the Hair Color Theory tutorial.', false, NOW()),
 ('notif_005', 'stylist_005', 'INFO', 'Community Post', 'Someone liked your post about natural hair care tips!', false, NOW());
+
